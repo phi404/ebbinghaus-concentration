@@ -1,122 +1,137 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f8f6">
-  <meta name="description" content="エビングハウスの原著に基づく2,299種類の音節で遊ぶ神経衰弱。">
-  <title>エビングハウス神経衰弱</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #f8f8f6;
-      --ink: #20211f;
-      --muted: #686a65;
-      --border: #d7d9d3;
-      --back: #e6e8e3;
-      --white: #fff;
-      font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
-      font-synthesis: none;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); }
-    button, select, input { font: inherit; color: inherit; }
-    button, select, input[type="radio"] { cursor: pointer; }
-    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
-      outline: 2px solid var(--ink); outline-offset: 3px;
-    }
-    main { max-width: 1100px; padding: 48px 28px 40px; margin: 0 auto; }
-    header { margin-bottom: 30px; }
-    h1 { font-size: clamp(1.4rem, 3.7vw, 2rem); font-weight: 650; letter-spacing: -.055em; line-height: 1.4; margin: 0 0 5px; }
-    header p { color: var(--muted); font-size: .87rem; margin: 0; }
-    .settings { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; padding: 18px 0 16px; border-block: 1px solid var(--border); }
-    .field { display: flex; flex-direction: column; min-width: 0; gap: 7px; }
-    .field > label, .legend { color: var(--muted); font-size: .75rem; font-weight: 550; }
-    .preset-field { flex: 1 1 300px; }
-    select, input[type="number"] {
-      border: 1px solid var(--border); border-radius: 5px; padding: 0 11px; min-height: 40px;
-      background: var(--white); min-width: 0; width: 100%; font-size: .88rem;
-    }
-    select { padding-right: 28px; max-width: 100%; text-overflow: ellipsis; }
-    .count-field { width: 90px; flex: 0 0 90px; }
-    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-    .unit { display: flex; border: 1px solid var(--border); border-radius: 5px; background: var(--white); overflow: hidden; height: 40px; }
-    .unit input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .unit label { color: var(--muted); padding: 0 12px; display: flex; align-items: center; cursor: pointer; font-size: .84rem; white-space: nowrap; }
-    .unit input:checked + label { background: var(--ink); color: var(--white); }
-    .unit input:focus-visible + label { outline: 2px solid #858883; outline-offset: -3px; }
-    .start { border: 1px solid var(--ink); border-radius: 5px; height: 40px; padding: 0 21px; background: var(--ink); color: white; font-size: .86rem; font-weight: 600; white-space: nowrap; }
-    .start:hover { background: #3f413d; }
-    .start:disabled { opacity: .35; cursor: not-allowed; }
-    .setting-note { flex: 1 0 100%; min-height: 1.2em; color: var(--muted); font-size: .78rem; margin: 0; line-height: 1.6; }
-    .setting-note.error { color: #a02d2d; }
-    .game { padding-top: 24px; }
-    .game-head { display: flex; align-items: end; flex-wrap: wrap; justify-content: space-between; column-gap: 24px; row-gap: 12px; margin-bottom: 16px; }
-    .deck-info { font-size: .95rem; font-weight: 600; margin: 0; font-variant-numeric: tabular-nums; }
-    .stats { display: flex; gap: 28px; margin: 0; }
-    .stats div { min-width: 58px; }
-    .stats dt { color: var(--muted); font-size: .72rem; margin: 0 0 3px; }
-    .stats dd { margin: 0; font-size: 1.16rem; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.1; }
-    .stats .total { color: var(--muted); font-size: .8rem; font-weight: 400; }
-    .board {
-      display: grid; grid-template-columns: repeat(var(--columns, 6), minmax(0, 1fr));
-      gap: 8px; align-content: start; width: 100%; max-width: calc(var(--columns, 6) * 150px + (var(--columns, 6) - 1) * 8px);
-    }
-    .card {
-      border: 1px solid #d2d5ce; background: var(--back); border-radius: 5px;
-      min-width: 0; aspect-ratio: 1.5; min-height: 48px; display: grid; place-items: center;
-      padding: 2px; text-align: center; touch-action: manipulation;
-      transition: background-color 100ms, border-color 100ms;
-    }
-    .card:not([aria-disabled="true"]):hover { background: #d9dcd4; border-color: #babfb5; }
-    .card[data-state="open"] { background: var(--white); border-color: var(--ink); }
-    .card[data-state="matched"] { background: transparent; border-color: var(--border); color: #71746c; cursor: default; }
-    .card[data-state="open"], .card[data-state="matched"] {
-      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-      font-size: clamp(.76rem, 2.7vw, 1.1rem); letter-spacing: -.045em; font-weight: 550;
-    }
-    .board[data-busy="true"] .card { cursor: default; }
-    .completion { margin-top: 20px; padding: 17px 0 0; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .completion[hidden] { display: none; }
-    .completion strong { font-size: 1.05rem; }
-    .completion span { color: var(--muted); font-size: .88rem; }
-    .completion button { border: 1px solid var(--border); border-radius: 5px; background: var(--white); padding: 8px 15px; font-size: .84rem; margin-left: auto; }
-    .completion button:hover { border-color: var(--ink); }
-    footer { border-top: 1px solid var(--border); margin-top: 36px; padding-top: 16px; font-size: .81rem; color: var(--muted); line-height: 1.8; }
-    footer summary { cursor: pointer; width: max-content; }
-    footer p { max-width: 75ch; margin: 10px 0; }
-    footer a { color: var(--ink); text-underline-offset: 3px; }
-    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-    @media (max-width: 640px) {
-      main { padding: 26px 16px 30px; }
-      header { margin-bottom: 22px; }
-      .settings { gap: 10px; }
-      .preset-field { flex-basis: 100%; }
-      .count-field { width: 72px; flex-basis: 72px; }
-      .start { padding: 0 12px; flex: 1 0 auto; }
-      .unit label { padding: 0 9px; font-size: .79rem; }
-      .game { padding-top: 20px; }
-      .stats { gap: 18px; }
-      .stats div { min-width: 46px; }
-      .stats dd { font-size: 1.05rem; }
-      .game-head { margin-bottom: 12px; }
-      .board { gap: 6px; }
-      .card[data-state="open"], .card[data-state="matched"] { font-size: clamp(.75rem, 3vw, 1rem); }
-    }
-    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="エビングハウスの記憶実験に由来する音節を使った神経衰弱。">
+<title>エビングハウス神経衰弱</title>
+<style>
+:root{color-scheme:light;--ink:#171717;--muted:#717171;--line:#dedede;--soft:#f5f5f5;--paper:#fff;--header:58px;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-synthesis:none}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--paper)}
+button,input,select{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #171717;outline-offset:3px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button{border:1px solid var(--line);border-radius:6px;background:white;min-height:42px;padding:0 16px;font-size:.87rem;font-weight:550;white-space:nowrap}
+button:hover:not(:disabled){border-color:#777;background:var(--soft)}
+button.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button.primary:hover:not(:disabled){background:#414141}
+header{position:sticky;top:0;z-index:20;background:white;border-bottom:1px solid var(--line);height:var(--header)}
+.header-inner{max-width:1320px;height:100%;padding:0 28px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-size:clamp(.93rem,3.6vw,1.14rem);font-weight:700;letter-spacing:-.035em;margin:0;line-height:1.2}
+.menu{position:relative;flex:none}
+.menu summary{list-style:none;display:flex;gap:8px;align-items:center;justify-content:center;height:38px;padding:0 11px;border:1px solid transparent;border-radius:5px;font-size:.8rem}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover,.menu[open] summary{background:var(--soft)}
+.menu-icon{width:16px;display:grid;gap:4px}
+.menu-icon i{height:1.5px;background:currentColor;display:block}
+.menu-panel{position:absolute;right:0;top:calc(100% + 8px);width:224px;background:white;border:1px solid var(--line);border-radius:7px;padding:5px;box-shadow:0 7px 24px #00000012;display:grid;gap:1px}
+.menu-panel button{border:0;text-align:left;border-radius:3px;font-weight:450;padding:0 12px;min-height:42px;white-space:normal}
+.menu-panel hr{width:100%;border:0;border-top:1px solid var(--line);margin:3px 0}
+main{max-width:1320px;margin:0 auto}
+.settings-view{width:min(100%,580px);margin:0 auto;padding:44px 24px 60px}
+h2{font-size:1.65rem;letter-spacing:-.05em;margin:0 0 26px;font-weight:660}
+.settings-section{padding:22px 0;border-top:1px solid var(--line)}
+.settings-section h3{font-size:.88rem;font-weight:650;margin:0 0 14px}
+.field{display:grid;gap:7px;min-width:0}
+.field>label,.legend{font-size:.75rem;font-weight:550;color:var(--muted)}
+select,input[type=number],input[type=text]{border:1px solid #d0d0d0;border-radius:5px;background:white;min-height:43px;width:100%;padding:0 11px;min-width:0;font-size:.9rem}
+select{padding-right:24px;text-overflow:ellipsis}
+.count-controls{display:flex;gap:10px;align-items:end;margin-top:12px}
+.count-field{flex:1;min-width:70px}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.unit{display:flex;border:1px solid #d0d0d0;border-radius:5px;overflow:hidden;min-height:43px}
+.unit input{position:absolute;opacity:0;width:1px;height:1px}
+.unit label{display:flex;align-items:center;justify-content:center;padding:0 16px;cursor:pointer;font-size:.83rem;white-space:nowrap;color:#555}
+.unit input:checked+label{color:white;background:var(--ink)}
+.unit input:focus-visible+label{outline:2px solid #999;outline-offset:-3px}
+.setting-note{font-size:.8rem;color:var(--muted);margin:10px 0 0;line-height:1.7}
+.setting-note.error{color:var(--ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.player-settings{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px}
+.player-settings .field label{color:#666}
+.settings-actions{display:grid;gap:9px;padding-top:18px;border-top:1px solid var(--line)}
+.settings-actions button{min-height:49px}
+.game-view{padding:0 28px 32px}
+.hud{position:sticky;top:var(--header);z-index:10;background:white;padding:15px 0 11px;border-bottom:1px solid var(--line)}
+.hud-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.turn-block{min-width:0;display:grid;gap:3px}
+.turn-name{font-size:1.02rem;font-weight:680;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn-hint{color:var(--muted);font-size:.77rem;line-height:1.35;min-height:1.05em}
+.stats{display:flex;gap:22px;margin:0;align-items:center;flex:none}
+.stats div{min-width:44px}
+.stats dt{font-size:.67rem;color:var(--muted);margin:0 0 3px;white-space:nowrap}
+.stats dd{font-size:1.08rem;font-weight:620;font-variant-numeric:tabular-nums;line-height:1.15;margin:0;white-space:nowrap}
+.stats .total{font-size:.76rem;font-weight:450;color:var(--muted)}
+.scoreboard{position:relative;display:flex;gap:6px;margin-top:12px;padding-bottom:2px;overflow-x:auto;scrollbar-width:thin}
+.player-score{flex:1 0 113px;min-width:0;max-width:210px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:5px;padding:7px 10px;background:#fafafa}
+.player-score.active{color:white;background:var(--ink);border-color:var(--ink)}
+.player-name{font-size:.77rem;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.player-points{font-size:1.05rem;line-height:1.2;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.board-wrap{width:100%;padding:18px 0 5px}
+.board{display:grid;grid-template-columns:repeat(var(--columns,6),minmax(0,1fr));gap:8px;width:100%;max-width:calc(var(--columns,6)*154px + (var(--columns,6) - 1)*8px);margin:0 auto;align-content:start}
+.card{display:grid;place-items:center;min-width:0;min-height:48px;aspect-ratio:1.55;padding:2px;border:1px solid #d0d0d0;border-radius:5px;background:#dfdfdf;color:#171717;touch-action:manipulation;transition:background-color .1s,border-color .1s}
+.card:hover:not([aria-disabled=true]){background:#d2d2d2;border-color:#aaa}
+.card[data-state=open]{background:white;border:1px solid #171717;box-shadow:inset 0 0 0 .5px #171717}
+.card[data-state=matched]{background:#fafafa;color:#858585;border-color:#e7e7e7;cursor:default}
+.card[data-state=open],.card[data-state=matched]{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:clamp(.84rem,2.4vw,1.15rem);letter-spacing:-.045em;font-weight:600}
+.board[data-busy=true] .card{cursor:default}
+.board[data-busy=true] .card:hover:not([aria-disabled=true]){background:#dfdfdf;border-color:#d0d0d0}
+.dialog{border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);width:min(92vw,490px);padding:26px;max-height:85vh;overflow:auto;box-shadow:0 10px 70px #0002}
+.dialog::backdrop{background:#0006}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.dialog h2{font-size:1.28rem;margin:0;letter-spacing:-.025em}
+.close-dialog{padding:0 10px;min-height:34px;line-height:1;font-size:1.25rem}
+.dialog p{font-size:.9rem;line-height:1.85;color:#555;margin:0 0 15px}
+.dialog a{color:var(--ink);text-underline-offset:3px}
+.dialog-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.result-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.result-list li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.result-rank{font-size:.78rem;color:var(--muted);min-width:32px}
+.result-player{font-size:.91rem;font-weight:550;flex:1;overflow-wrap:anywhere}
+.result-points{font-size:.94rem;font-variant-numeric:tabular-nums;font-weight:600}
+.result-summary{font-weight:650;color:var(--ink)!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(max-width:640px){
+:root{--header:52px}
+.header-inner{padding:0 14px}.menu summary{padding:0 6px}.settings-view{padding:30px 17px 42px}
+.game-view{padding:0 10px 24px}.hud{padding:10px 1px 8px}.hud-top{gap:9px}.stats{gap:11px}.stats dt{font-size:.62rem}.stats dd{font-size:.98rem}.stats .total{font-size:.68rem}.stats div{min-width:34px}
+.turn-name{font-size:.89rem}.turn-hint{font-size:.68rem}.scoreboard{margin-top:8px}.player-score{flex-basis:96px;padding:6px 8px}.player-name{font-size:.73rem}.player-points{font-size:.94rem}
+.board-wrap{padding-top:11px}.board{gap:5px}.card{min-height:44px;border-radius:4px}.card[data-state=open],.card[data-state=matched]{font-size:clamp(.74rem,3.2vw,.98rem)}
+}
+@media(max-width:350px){.stats{gap:7px}.turn-name{font-size:.82rem}.turn-hint{font-size:.62rem}.stats dd{font-size:.87rem}.stats dt{font-size:.59rem}.unit label{padding:0 11px}.player-settings{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>エビングハウス神経衰弱</h1>
-      <p>2,299種類の音節から、同じ綴りを2枚ずつ見つける。</p>
-    </header>
-    <form class="settings" id="settings">
-      <div class="field preset-field">
+<header>
+  <div class="header-inner">
+    <h1 class="brand">エビングハウス神経衰弱</h1>
+    <details class="menu" id="menu">
+      <summary><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>メニュー</summary>
+      <div class="menu-panel">
+        <button type="button" id="menu-settings">ゲーム設定</button>
+        <button type="button" id="menu-resume" hidden>ゲームに戻る</button>
+        <button type="button" id="menu-restart" hidden>同じ設定でやり直す</button>
+        <button type="button" id="menu-result" hidden>ゲーム結果</button>
+        <hr>
+        <button type="button" id="menu-about">音節と枚数の由来</button>
+      </div>
+    </details>
+  </div>
+</header>
+<main>
+<section id="settings-view" class="settings-view" aria-labelledby="settings-title">
+  <h2 id="settings-title">ゲーム設定</h2>
+  <form id="settings" novalidate>
+    <section class="settings-section">
+      <h3>カード</h3>
+      <div class="field">
         <label for="preset">プリセット</label>
         <select id="preset">
-          <optgroup label="一般">
+<optgroup label="一般">
             <option value="easy" data-count="12" data-unit="cards">12枚</option>
             <option value="short" data-count="20" data-unit="cards">20枚</option>
             <option value="medium" data-count="32" data-unit="cards">32枚</option>
@@ -148,253 +163,331 @@
           </optgroup>
         </select>
       </div>
-      <div class="field count-field">
-        <label for="count">数</label>
-        <input id="count" type="number" min="1" max="2299" step="1" value="13" required inputmode="numeric" aria-describedby="setting-note">
-      </div>
-      <fieldset class="field">
-        <legend class="legend">数え方</legend>
-        <div class="unit">
-          <input type="radio" id="unit-cards" name="unit" value="cards"><label for="unit-cards">枚数</label>
-          <input type="radio" id="unit-pairs" name="unit" value="pairs" checked><label for="unit-pairs">ペア数</label>
+      <div class="count-controls">
+        <div class="field count-field">
+          <label for="count">数</label>
+          <input id="count" type="number" min="1" max="2299" step="1" value="13" required inputmode="numeric" aria-describedby="setting-note">
         </div>
-      </fieldset>
-      <button class="start" id="start" type="submit">新しいゲーム</button>
-      <p id="setting-note" class="setting-note" aria-live="polite">13ペア・26枚</p>
-    </form>
-    <section class="game" aria-label="神経衰弱">
-      <div class="game-head">
-        <p class="deck-info" id="deck-info">26枚 / 13ペア</p>
-        <dl class="stats" aria-label="プレイ状況">
-          <div><dt>獲得ペア</dt><dd><span id="matches">0</span><span class="total" id="match-total"> / 13</span></dd></div>
-          <div><dt>試行回数</dt><dd id="turns">0</dd></div>
-          <div><dt>経過時間</dt><dd id="elapsed">00:00</dd></div>
-        </dl>
+        <fieldset class="field">
+          <legend class="legend">数え方</legend>
+          <div class="unit">
+            <input type="radio" id="unit-cards" name="unit" value="cards"><label for="unit-cards">カード枚数</label>
+            <input type="radio" id="unit-pairs" name="unit" value="pairs" checked><label for="unit-pairs">ペア数</label>
+          </div>
+        </fieldset>
       </div>
-      <div class="board" id="board" aria-label="カードの盤面"></div>
-      <p class="sr-only" role="status" id="status"></p>
-      <div class="completion" id="completion" hidden>
-        <strong>クリア</strong>
-        <span id="result"></span>
-        <button type="button" id="replay">もう一度</button>
+      <p id="setting-note" class="setting-note" aria-live="polite">26枚・13ペア</p>
+    </section>
+    <section class="settings-section">
+      <h3>プレイヤー</h3>
+      <div class="field">
+        <label for="player-count">人数</label>
+        <select id="player-count">
+          <option value="1">1人（ひとりで遊ぶ）</option>
+          <option value="2">2人</option><option value="3">3人</option><option value="4">4人</option>
+          <option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option>
+        </select>
+      </div>
+      <div class="player-settings" id="player-names" hidden></div>
+      <p id="player-note" class="setting-note" hidden>同じ端末で交代して遊ぶ。一致すると続けてめくり、不一致で次の手番に移る。</p>
+    </section>
+    <section class="settings-section">
+      <h3>プレイ設定</h3>
+      <div class="field">
+        <label for="delay">不一致のカードを表示する時間</label>
+        <select id="delay">
+          <option value="500">0.5秒</option><option value="750">0.75秒</option>
+          <option value="1000" selected>1秒</option><option value="1500">1.5秒</option>
+          <option value="2000">2秒</option><option value="3000">3秒</option>
+        </select>
       </div>
     </section>
-    <footer>
-      <details>
-        <summary>音節と枚数の由来</summary>
-        <p>ヘルマン・エビングハウス『記憶について』（1885年）第III章第11節の脚注に記された19種の頭子音・11種の母音と二重母音・11種の末尾子音を組み合わせ、2,299音節を再構成した。原物の転写ではなく、実在語に該当する組合せも含む。z は有声の s、ž はフランス語の j を表す便宜的な表記。</p>
-        <p>忘却曲線の実験は13音節を8系列（一部6系列）ずつ使用した。プリセットの数を「枚数」にするとカードの総数、「ペア数」にすると音節の種類数となり、カードはその2倍になる。このゲームは原実験に着想を得たものであり、忘却曲線の節約率を測る実験そのものではない。</p>
-        <p>原著（1913年英訳）：<a href="https://psychclassics.yorku.ca/Ebbinghaus/memory3.htm" target="_blank" rel="noopener">第III章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory5.htm" target="_blank" rel="noopener">第V章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory6.htm" target="_blank" rel="noopener">第VI章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory7.htm" target="_blank" rel="noopener">第VII章</a></p>
-      </details>
-    </footer>
-    <noscript>このゲームにはJavaScriptが必要です。</noscript>
-  </main>
-  <script>
-    "use strict";
-    const onsets = "b d f g h j k l m n p r s t w ch sch z ž".split(" ");
-    const vowels = "a e i o u ä ö ü au ei eu".split(" ");
-    const codas = "f k l m n p r s t ch sch".split(" ");
-    const syllables = onsets.flatMap(c => vowels.flatMap(v => codas.map(f => c + v + f)));
-    const MAX_PAIRS = syllables.length;
-    const MISMATCH_MS = 750;
-
-    // Fisher–Yates shuffle; sample unique syllables, then duplicate and shuffle.
-    function shuffle(items, random = Math.random) {
-      for (let i = items.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [items[i], items[j]] = [items[j], items[i]];
-      }
-      return items;
-    }
-    function makeDeck(pairs, random = Math.random) {
-      if (!Number.isInteger(pairs) || pairs < 1 || pairs > MAX_PAIRS) throw new RangeError("Invalid pair count");
-      const sample = shuffle([...syllables], random).slice(0, pairs);
-      return shuffle([...sample, ...sample], random);
-    }
-    function parseCount(value, unit) {
-      if (value.trim() === "") return null;
-      const n = Number(value);
-      if (!Number.isInteger(n)) return null;
-      const pairs = unit === "cards" ? n / 2 : n;
-      return Number.isInteger(pairs) && pairs >= 1 && pairs <= MAX_PAIRS ? pairs : null;
-    }
-
-    const $ = id => document.getElementById(id);
-    const form = $("settings"), preset = $("preset"), count = $("count");
-    const cardsUnit = $("unit-cards"), pairsUnit = $("unit-pairs");
-    const start = $("start"), board = $("board"), note = $("setting-note");
-    const matchesEl = $("matches"), totalEl = $("match-total"), turnsEl = $("turns"), elapsedEl = $("elapsed");
-    const completion = $("completion"), status = $("status");
-    let game = null, mismatchTimer = null, clockTimer = null;
-
-    function unit() { return cardsUnit.checked ? "cards" : "pairs"; }
-    function syncSettings() {
-      count.min = unit() === "cards" ? 2 : 1;
-      count.max = unit() === "cards" ? MAX_PAIRS * 2 : MAX_PAIRS;
-      count.step = unit() === "cards" ? 2 : 1;
-      const pairs = parseCount(count.value, unit());
-      const valid = pairs !== null;
-      start.disabled = !valid;
-      count.setAttribute("aria-invalid", String(!valid));
-      note.classList.toggle("error", !valid);
-      if (!valid) {
-        note.textContent = unit() === "cards" ? "2〜4,598の偶数を指定してください。" : "1〜2,299の整数を指定してください。";
-      } else {
-        note.textContent = pairs.toLocaleString("ja-JP") + "ペア・" + (pairs * 2).toLocaleString("ja-JP") + "枚" +
-          (pairs >= 150 ? "（大きな盤面になります）" : "");
-      }
-      return pairs;
-    }
-    preset.addEventListener("change", () => {
-      const option = preset.selectedOptions[0];
-      if (option.dataset.count) {
-        count.value = option.dataset.count;
-        cardsUnit.checked = option.dataset.unit === "cards";
-        pairsUnit.checked = !cardsUnit.checked;
-      } else {
-        count.focus();
-        count.select();
-      }
-      syncSettings();
-    });
-    count.addEventListener("input", () => { preset.value = "custom"; syncSettings(); });
-    cardsUnit.addEventListener("change", syncSettings);
-    pairsUnit.addEventListener("change", syncSettings);
-    form.addEventListener("submit", event => {
-      event.preventDefault();
-      const pairs = syncSettings();
-      if (pairs !== null) newGame(pairs);
-    });
-
-    function timeText(ms) {
-      const sec = Math.floor(ms / 1000);
-      return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
-    }
-    function updateClock() {
-      if (!game || game.started === null) return;
-      elapsedEl.textContent = timeText((game.ended ?? performance.now()) - game.started);
-    }
-    function stopTimers() {
-      clearInterval(clockTimer);
-      clearTimeout(mismatchTimer);
-      clockTimer = null;
-      mismatchTimer = null;
-    }
-    function updateColumns() {
-      if (!game) return;
-      const gap = matchMedia("(max-width: 640px)").matches ? 6 : 8;
-      const minWidth = matchMedia("(max-width: 640px)").matches ? 70 : 96;
-      const available = Math.max(1, Math.floor((board.parentElement.clientWidth + gap) / (minWidth + gap)));
-      const ideal = Math.max(2, Math.ceil(Math.sqrt(game.deck.length * 1.4)));
-      game.columns = Math.max(1, Math.min(available, ideal));
-      board.style.setProperty("--columns", game.columns);
-    }
-    function newGame(pairs, focusBoard = false) {
-      stopTimers();
-      game = {
-        deck: makeDeck(pairs), pairs, open: [], matched: new Set(), found: 0, turns: 0,
-        started: null, ended: null, busy: false, cards: [], columns: 1
-      };
-      completion.hidden = true;
-      matchesEl.textContent = "0";
-      totalEl.textContent = " / " + pairs.toLocaleString("ja-JP");
-      turnsEl.textContent = "0";
-      elapsedEl.textContent = "00:00";
-      $("deck-info").textContent = (pairs * 2).toLocaleString("ja-JP") + "枚 / " + pairs.toLocaleString("ja-JP") + "ペア";
-      board.dataset.busy = "false";
-      const fragment = document.createDocumentFragment();
-      game.deck.forEach((_, i) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "card";
-        card.dataset.index = String(i);
-        card.dataset.state = "closed";
-        card.setAttribute("aria-label", "カード " + (i + 1) + "、裏向き");
-        fragment.append(card);
-        game.cards.push(card);
-      });
-      board.replaceChildren(fragment);
-      updateColumns();
-      if (focusBoard) game.cards[0].focus();
-      status.textContent = "新しいゲーム、" + pairs + "ペア。";
-    }
-    function renderCard(i, state) {
-      const card = game.cards[i];
-      card.dataset.state = state;
-      card.textContent = state === "closed" ? "" : game.deck[i];
-      card.setAttribute("aria-label", "カード " + (i + 1) + "、" +
-        (state === "closed" ? "裏向き" : game.deck[i] + (state === "matched" ? "、獲得済み" : "")));
-      if (state === "matched" || state === "open") card.setAttribute("aria-disabled", "true");
-      else card.removeAttribute("aria-disabled");
-    }
-    function reveal(index) {
-      if (!game || game.busy || game.ended !== null || game.matched.has(index) || game.open.includes(index)) return;
-      if (game.started === null) {
-        game.started = performance.now();
-        clockTimer = setInterval(updateClock, 250);
-      }
-      game.open.push(index);
-      renderCard(index, "open");
-      if (game.open.length === 1) {
-        status.textContent = "1枚目、" + game.deck[index];
-        return;
-      }
-      game.turns++;
-      turnsEl.textContent = game.turns.toLocaleString("ja-JP");
-      const [a, b] = game.open;
-      if (game.deck[a] === game.deck[b]) {
-        game.matched.add(a);
-        game.matched.add(b);
-        game.open = [];
-        game.found++;
-        renderCard(a, "matched");
-        renderCard(b, "matched");
-        matchesEl.textContent = game.found.toLocaleString("ja-JP");
-        status.textContent = "一致、" + game.deck[a] + "。残り" + (game.pairs - game.found) + "ペア。";
-        if (game.found === game.pairs) finish();
-      } else {
-        game.busy = true;
-        board.dataset.busy = "true";
-        status.textContent = "不一致、" + game.deck[a] + "、" + game.deck[b] + "。";
-        const current = game;
-        mismatchTimer = setTimeout(() => {
-          if (game !== current) return;
-          renderCard(a, "closed");
-          renderCard(b, "closed");
-          game.open = [];
-          game.busy = false;
-          board.dataset.busy = "false";
-          mismatchTimer = null;
-        }, MISMATCH_MS);
-      }
-    }
-    function finish() {
-      game.ended = performance.now();
-      stopTimers();
-      updateClock();
-      $("result").textContent = game.turns.toLocaleString("ja-JP") + "回の試行・" + timeText(game.ended - game.started);
-      completion.hidden = false;
-      status.textContent = "クリア。 " + $("result").textContent;
-    }
-    board.addEventListener("click", event => {
-      const card = event.target.closest(".card");
-      if (card && board.contains(card)) reveal(Number(card.dataset.index));
-    });
-    board.addEventListener("keydown", event => {
-      const card = event.target.closest(".card");
-      if (!card || !game) return;
-      const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -game.columns, ArrowDown: game.columns };
-      const delta = offsets[event.key];
-      if (delta === undefined) return;
-      event.preventDefault();
-      const next = Math.max(0, Math.min(game.deck.length - 1, Number(card.dataset.index) + delta));
-      game.cards[next].focus();
-    });
-    $("replay").addEventListener("click", () => newGame(game.pairs, true));
-    if ("ResizeObserver" in window) new ResizeObserver(updateColumns).observe(board.parentElement);
-    else window.addEventListener("resize", updateColumns);
-    const initialPairs = syncSettings();
-    newGame(initialPairs ?? 13);
-  </script>
+    <div class="settings-actions">
+      <button class="primary" id="start" type="submit">ゲーム開始</button>
+      <button type="button" id="resume" hidden>プレイ中のゲームに戻る</button>
+    </div>
+  </form>
+</section>
+<section id="game-view" class="game-view" aria-label="ゲーム" hidden>
+  <div class="hud">
+    <div class="hud-top">
+      <div class="turn-block">
+        <div class="turn-name" id="turn-name">手番</div>
+        <div class="turn-hint" id="turn-hint">1枚目を選択</div>
+      </div>
+      <dl class="stats" aria-label="プレイ状況">
+        <div><dt>獲得ペア</dt><dd><span id="matches">0</span><span class="total" id="match-total"></span></dd></div>
+        <div><dt>試行回数</dt><dd id="turns">0</dd></div>
+        <div><dt>経過時間</dt><dd id="elapsed">00:00</dd></div>
+      </dl>
+    </div>
+    <div class="scoreboard" id="scoreboard" aria-label="プレイヤー別得点" hidden></div>
+  </div>
+  <div class="board-wrap" id="board-wrap">
+    <div class="board" id="board" aria-label="カードの盤面"></div>
+  </div>
+  <p class="sr-only" role="status" id="status"></p>
+</section>
+</main>
+<dialog class="dialog" id="about-dialog" aria-labelledby="about-title">
+  <div class="dialog-head"><h2 id="about-title">音節と枚数の由来</h2><button class="close-dialog" data-close="about-dialog" aria-label="閉じる">×</button></div>
+  <p>ヘルマン・エビングハウス『記憶について』（1885年）第III章第11節の脚注に記された19種の頭子音・11種の母音と二重母音・11種の末尾子音を組み合わせ、2,299音節を再構成している。</p>
+  <p>原物の転写ではなく、実在語に該当する組合せも含む。z は有声の s、ž はフランス語の j を表す便宜的な表記。</p>
+  <p>忘却曲線の実験は13音節を8系列（一部6系列）ずつ使用した。プリセットの数をカード枚数にすると総枚数、ペア数にすると音節の種類数となり、カードはその2倍になる。原実験の節約率を測る実験そのものではない。</p>
+  <p>原著（1913年英訳）：<a href="https://psychclassics.yorku.ca/Ebbinghaus/memory3.htm" target="_blank" rel="noopener">第III章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory5.htm" target="_blank" rel="noopener">第V章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory6.htm" target="_blank" rel="noopener">第VI章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory7.htm" target="_blank" rel="noopener">第VII章</a></p>
+</dialog>
+<dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+  <div class="dialog-head"><h2 id="confirm-title">新しいゲームを開始</h2></div>
+  <p>現在のゲームの進行状況は失われる。新しいゲームを開始する？</p>
+  <div class="dialog-actions"><button data-close="confirm-dialog" type="button">キャンセル</button><button class="primary" id="confirm-start" type="button">開始</button></div>
+</dialog>
+<dialog class="dialog" id="result-dialog" aria-labelledby="result-title">
+  <div class="dialog-head"><h2 id="result-title">ゲーム終了</h2><button class="close-dialog" data-close="result-dialog" aria-label="盤面に戻る">×</button></div>
+  <p class="result-summary" id="result-summary"></p>
+  <ol class="result-list" id="result-list"></ol>
+  <p id="result-stats" style="margin-top:15px"></p>
+  <div class="dialog-actions"><button type="button" id="result-settings">設定へ</button><button class="primary" type="button" id="replay">もう一度</button></div>
+</dialog>
+<noscript>このゲームにはJavaScriptが必要です。</noscript>
+<script>
+"use strict";
+// Game core: independent of DOM and timers.
+const onsets = "b d f g h j k l m n p r s t w ch sch z ž".split(" ");
+const vowels = "a e i o u ä ö ü au ei eu".split(" ");
+const codas = "f k l m n p r s t ch sch".split(" ");
+const syllables = onsets.flatMap(c => vowels.flatMap(v => codas.map(f => c + v + f)));
+const MAX_PAIRS = syllables.length;
+function shuffle(items, random = Math.random) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+function makeDeck(pairs, random = Math.random) {
+  if (!Number.isInteger(pairs) || pairs < 1 || pairs > MAX_PAIRS) throw new RangeError("Invalid pair count");
+  const sample = shuffle([...syllables], random).slice(0, pairs);
+  return shuffle([...sample, ...sample], random);
+}
+function parseCount(value, unit) {
+  if (String(value).trim() === "") return null;
+  const n = Number(value), pairs = unit === "cards" ? n / 2 : n;
+  return Number.isInteger(n) && Number.isInteger(pairs) && pairs >= 1 && pairs <= MAX_PAIRS ? pairs : null;
+}
+function createRound(config, random = Math.random) {
+  const {pairs, names, delay} = config;
+  if (!Array.isArray(names) || names.length < 1 || names.length > 8) throw new RangeError("Invalid player count");
+  return {config:{pairs,names:[...names],delay}, deck:makeDeck(pairs,random), pairs, turn:0, players:names.map(name=>({name,score:0})), open:[], matched:new Set(), found:0, turns:0, busy:false, finished:false};
+}
+function chooseCard(g, i) {
+  if (!g || !Number.isInteger(i) || i<0 || i>=g.deck.length || g.busy || g.finished || g.matched.has(i) || g.open.includes(i)) return {type:"ignored"};
+  g.open.push(i);
+  if(g.open.length===1) return {type:"first",indices:[i]};
+  g.turns++;
+  const indices=[...g.open], [a,b]=indices;
+  if(g.deck[a]===g.deck[b]){
+    g.matched.add(a);g.matched.add(b);g.open=[];g.found++;g.players[g.turn].score++;
+    g.finished=g.found===g.pairs;
+    return {type:g.finished?"finished":"match",indices,player:g.turn};
+  }
+  g.busy=true;
+  return {type:"miss",indices,player:g.turn};
+}
+function settleMismatch(g) {
+  if(!g.busy) return null;
+  const indices=[...g.open];g.open=[];g.busy=false;g.turn=(g.turn+1)%g.players.length;
+  return indices;
+}
+function rankings(players) {
+  const sorted=players.map((p,i)=>({...p,index:i})).sort((a,b)=>b.score-a.score||a.index-b.index);
+  return sorted.map((p,i)=>({...p,rank:i>0&&p.score===sorted[i-1].score?sorted.findIndex(x=>x.score===p.score)+1:i+1}));
+}
+// End game core.
+const $=id=>document.getElementById(id);
+const preset=$("preset"),count=$("count"),cardsUnit=$("unit-cards"),pairsUnit=$("unit-pairs"),start=$("start"),note=$("setting-note");
+const board=$("board"),boardWrap=$("board-wrap"),menu=$("menu"),playerCount=$("player-count"),playerNames=$("player-names"),scoreboard=$("scoreboard");
+let game=null, view="settings", mismatchTimer=null, clockInterval=null, columns=1, cards=[], scores=[], pendingStart=null, gameScroll=0;
+let playerDraft=Array(8).fill("");
+let clock={started:false,elapsed:0,since:null};
+const fmt=n=>n.toLocaleString("ja-JP");
+function unit(){return cardsUnit.checked?"cards":"pairs"}
+function syncSettings(){
+  const isCards=unit()==="cards";
+  count.min=isCards?2:1;count.max=isCards?MAX_PAIRS*2:MAX_PAIRS;count.step=isCards?2:1;
+  const pairs=parseCount(count.value,unit()),valid=pairs!==null;
+  start.disabled=!valid;count.setAttribute("aria-invalid",String(!valid));note.classList.toggle("error",!valid);
+  note.textContent=valid?fmt(pairs*2)+"枚・"+fmt(pairs)+"ペア"+(pairs>=150?"（大きな盤面になります）":""):isCards?"2〜4,598の偶数を指定してください。":"1〜2,299の整数を指定してください。";
+  return pairs;
+}
+preset.addEventListener("change",()=>{
+  const opt=preset.selectedOptions[0];
+  if(opt.dataset.count){count.value=opt.dataset.count;cardsUnit.checked=opt.dataset.unit==="cards";pairsUnit.checked=!cardsUnit.checked}
+  else{count.focus();count.select()}
+  syncSettings();
+});
+count.addEventListener("input",()=>{preset.value="custom";syncSettings()});
+cardsUnit.addEventListener("change",syncSettings);pairsUnit.addEventListener("change",syncSettings);
+function renderPlayerInputs(){
+  const n=Number(playerCount.value);
+  playerNames.hidden=n===1;$("player-note").hidden=n===1;playerNames.replaceChildren();
+  if(n===1)return;
+  for(let i=0;i<n;i++){
+    const field=document.createElement("div");field.className="field";
+    const label=document.createElement("label");label.htmlFor="name-"+i;label.textContent="プレイヤー"+(i+1);
+    const input=document.createElement("input");input.id="name-"+i;input.type="text";input.maxLength=20;input.placeholder="名前（任意）";input.value=playerDraft[i];input.autocomplete="off";
+    input.addEventListener("input",()=>playerDraft[i]=input.value);
+    field.append(label,input);playerNames.append(field);
+  }
+}
+playerCount.addEventListener("change",renderPlayerInputs);
+function readConfig(){
+  const pairs=syncSettings();if(pairs===null)return null;
+  const n=Number(playerCount.value);
+  const names=Array.from({length:n},(_,i)=>n===1?"プレイヤー1":playerDraft[i].trim()||"プレイヤー"+(i+1));
+  return {pairs,names,delay:Number($("delay").value)};
+}
+function timeText(ms){
+  const sec=Math.floor(ms/1000),m=Math.floor(sec/60)%60,h=Math.floor(sec/3600);
+  return (h?String(h)+":":"")+String(m).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+}
+function elapsed(){return clock.elapsed+(clock.since===null?0:performance.now()-clock.since)}
+function updateClock(){$("elapsed").textContent=timeText(elapsed())}
+function pauseClock(){
+  if(clock.since!==null){clock.elapsed+=performance.now()-clock.since;clock.since=null}
+  clearInterval(clockInterval);clockInterval=null;updateClock();
+}
+function resumeClock(){
+  if(!game||game.finished||!clock.started||view!=="game"||document.querySelector("dialog[open]")||clock.since!==null)return;
+  clock.since=performance.now();clockInterval=setInterval(updateClock,250);
+}
+function closeMenu(){menu.open=false}
+function syncMenu(){
+  $("menu-settings").hidden=view==="settings";
+  $("menu-resume").hidden=view==="game"||!game;
+  $("menu-restart").hidden=!game;
+  $("menu-result").hidden=!game||!game.finished;
+  $("resume").hidden=!game;
+}
+function showView(next,restore=true){
+  if(view==="game"&&next!=="game"){gameScroll=window.scrollY;pauseClock()}
+  view=next;
+  $("settings-view").hidden=next!=="settings";$("game-view").hidden=next!=="game";
+  closeMenu();syncMenu();
+  if(next==="game"){updateColumns();requestAnimationFrame(()=>{window.scrollTo(0,restore?gameScroll:0);updateColumns()});resumeClock()}
+  else window.scrollTo(0,0);
+}
+function openDialog(id){
+  closeMenu();pauseClock();$(id).showModal();
+}
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",()=>resumeClock()));
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>$(b.dataset.close).close()));
+document.addEventListener("click",e=>{if(menu.open&&!menu.contains(e.target))closeMenu()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&menu.open){closeMenu();menu.querySelector("summary").focus()}});
+$("menu-settings").addEventListener("click",()=>showView("settings"));
+$("menu-resume").addEventListener("click",()=>showView("game"));
+$("resume").addEventListener("click",()=>showView("game"));
+$("menu-about").addEventListener("click",()=>openDialog("about-dialog"));
+$("menu-restart").addEventListener("click",()=>requestGame(game.config));
+$("menu-result").addEventListener("click",()=>{showView("game");showResult()});
+$("settings").addEventListener("submit",e=>{e.preventDefault();const config=readConfig();if(config)requestGame(config)});
+function requestGame(config){
+  if(game&&!game.finished&&(game.turns>0||game.open.length>0)){pendingStart=config;openDialog("confirm-dialog")}
+  else newGame(config);
+}
+$("confirm-start").addEventListener("click",()=>{
+  const config=pendingStart;pendingStart=null;$("confirm-dialog").close();if(config)newGame(config);
+});
+$("confirm-dialog").addEventListener("close",()=>{pendingStart=null});
+function updateColumns(){
+  if(!game||view!=="game")return;
+  const mobile=matchMedia("(max-width:640px)").matches,gap=mobile?5:8,minWidth=mobile?65:96;
+  const available=Math.max(1,Math.floor((boardWrap.clientWidth+gap)/(minWidth+gap)));
+  const ideal=Math.max(2,Math.ceil(Math.sqrt(game.deck.length*1.48)));
+  columns=Math.max(1,Math.min(available,ideal));
+  board.style.setProperty("--columns",columns);
+}
+function newGame(config){
+  clearTimeout(mismatchTimer);mismatchTimer=null;pauseClock();
+  game=createRound(config);clock={started:false,elapsed:0,since:null};gameScroll=0;cards=[];scores=[];
+  const fragment=document.createDocumentFragment();
+  for(let i=0;i<game.deck.length;i++){
+    const card=document.createElement("button");card.type="button";card.className="card";card.dataset.index=i;card.dataset.state="closed";
+    card.setAttribute("aria-label","カード "+(i+1)+"、裏向き");fragment.append(card);cards.push(card);
+  }
+  board.replaceChildren(fragment);board.dataset.busy="false";
+  scoreboard.replaceChildren();scoreboard.hidden=game.players.length===1;
+  game.players.forEach(p=>{
+    const score=document.createElement("div");score.className="player-score";
+    const name=document.createElement("span");name.className="player-name";name.textContent=p.name;name.title=p.name;
+    const points=document.createElement("strong");points.className="player-points";points.textContent="0";
+    score.append(name,points);scoreboard.append(score);scores.push({score,points});
+  });
+  updateClock();showView("game",false);updateHud();
+  cards[0].focus({preventScroll:true});
+  $("status").textContent="新しいゲーム、"+game.pairs+"ペア、"+game.players.length+"人。";
+}
+function updateHud(){
+  const g=game,multi=g.players.length>1;
+  $("matches").textContent=fmt(g.found);$("match-total").textContent=" / "+fmt(g.pairs);$("turns").textContent=fmt(g.turns);
+  $("turn-name").textContent=g.finished?"ゲーム終了":multi?g.players[g.turn].name+" の手番":fmt(g.deck.length)+"枚";
+  $("turn-hint").textContent=g.finished?"すべてのペアを獲得":g.busy?"不一致":g.open.length?"2枚目を選択":"1枚目を選択";
+  scores.forEach(({score,points},i)=>{points.textContent=fmt(g.players[i].score);score.classList.toggle("active",!g.finished&&g.turn===i);score.setAttribute("aria-label",g.players[i].name+"、"+g.players[i].score+"ペア"+(!g.finished&&g.turn===i?"、手番":""))});
+  if(multi&&!g.finished){
+    const el=scores[g.turn].score;
+    if(el.offsetLeft<scoreboard.scrollLeft||el.offsetLeft+el.offsetWidth>scoreboard.scrollLeft+scoreboard.clientWidth)scoreboard.scrollLeft=el.offsetLeft;
+  }
+}
+function renderCard(i,state){
+  const card=cards[i];card.dataset.state=state;card.textContent=state==="closed"?"":game.deck[i];
+  card.setAttribute("aria-label","カード "+(i+1)+"、"+(state==="closed"?"裏向き":game.deck[i]+(state==="matched"?"、獲得済み":"")));
+  if(state==="closed"){card.removeAttribute("aria-disabled");card.tabIndex=0}
+  else{card.setAttribute("aria-disabled","true");card.tabIndex=state==="matched"?-1:0}
+}
+function reveal(i){
+  if(view!=="game")return;
+  const event=chooseCard(game,i);if(event.type==="ignored")return;
+  if(!clock.started){clock.started=true;resumeClock()}
+  renderCard(i,"open");
+  if(event.type==="first"){$("status").textContent="1枚目、"+game.deck[i];updateHud();return}
+  if(event.type==="miss"){
+    board.dataset.busy="true";$("status").textContent="不一致。";
+    const current=game;
+    mismatchTimer=setTimeout(()=>{
+      if(current!==game)return;
+      const indices=settleMismatch(game);indices.forEach(i=>renderCard(i,"closed"));board.dataset.busy="false";mismatchTimer=null;
+      updateHud();$("status").textContent=game.players.length>1?game.players[game.turn].name+" の手番。":"1枚目を選択。";
+    },game.config.delay);
+  }else{
+    event.indices.forEach(i=>renderCard(i,"matched"));
+    $("status").textContent="一致、"+game.deck[i]+"。残り"+(game.pairs-game.found)+"ペア。";
+    if(event.type==="finished"){pauseClock();showResult()}
+  }
+  updateHud();
+}
+function showResult(){
+  const g=game,ranking=rankings(g.players),multi=ranking.length>1,list=$("result-list");list.replaceChildren();list.hidden=!multi;
+  $("result-summary").textContent=multi?ranking.filter(p=>p.rank===1).map(p=>p.name).join("・")+(ranking.filter(p=>p.rank===1).length===1?" の勝利":" の同率1位"):"クリア";
+  if(multi)ranking.forEach(p=>{
+    const li=document.createElement("li"),rank=document.createElement("span"),name=document.createElement("span"),points=document.createElement("span");
+    rank.className="result-rank";rank.textContent=p.rank+"位";name.className="result-player";name.textContent=p.name;points.className="result-points";points.textContent=fmt(p.score)+"ペア";
+    li.append(rank,name,points);list.append(li);
+  });
+  $("result-stats").textContent=fmt(g.deck.length)+"枚 · "+fmt(g.turns)+"回の試行 · "+timeText(elapsed());
+  syncMenu();if(view==="game")openDialog("result-dialog");
+  $("status").textContent="ゲーム終了。"+$("result-summary").textContent;
+}
+$("replay").addEventListener("click",()=>{$("result-dialog").close();newGame(game.config)});
+$("result-settings").addEventListener("click",()=>{$("result-dialog").close();showView("settings")});
+board.addEventListener("click",e=>{const c=e.target.closest(".card");if(c&&board.contains(c))reveal(Number(c.dataset.index))});
+board.addEventListener("keydown",e=>{
+  const c=e.target.closest(".card");if(!c||!game)return;
+  const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];if(offset===undefined)return;
+  e.preventDefault();let i=Number(c.dataset.index)+offset;
+  while(i>=0&&i<cards.length&&game.matched.has(i))i+=offset;
+  if(i>=0&&i<cards.length)cards[i].focus();
+});
+if("ResizeObserver" in window)new ResizeObserver(updateColumns).observe(boardWrap);else window.addEventListener("resize",updateColumns);
+syncSettings();renderPlayerInputs();syncMenu();
+</script>
 </body>
 </html>
