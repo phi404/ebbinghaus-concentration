@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f6">
+  <meta name="description" content="エビングハウスの原著に基づく2,299種類の音節で遊ぶ神経衰弱。">
+  <title>エビングハウス神経衰弱</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8f8f6;
+      --ink: #20211f;
+      --muted: #686a65;
+      --border: #d7d9d3;
+      --back: #e6e8e3;
+      --white: #fff;
+      font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    button, select, input { font: inherit; color: inherit; }
+    button, select, input[type="radio"] { cursor: pointer; }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+      outline: 2px solid var(--ink); outline-offset: 3px;
+    }
+    main { max-width: 1100px; padding: 48px 28px 40px; margin: 0 auto; }
+    header { margin-bottom: 30px; }
+    h1 { font-size: clamp(1.4rem, 3.7vw, 2rem); font-weight: 650; letter-spacing: -.055em; line-height: 1.4; margin: 0 0 5px; }
+    header p { color: var(--muted); font-size: .87rem; margin: 0; }
+    .settings { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; padding: 18px 0 16px; border-block: 1px solid var(--border); }
+    .field { display: flex; flex-direction: column; min-width: 0; gap: 7px; }
+    .field > label, .legend { color: var(--muted); font-size: .75rem; font-weight: 550; }
+    .preset-field { flex: 1 1 300px; }
+    select, input[type="number"] {
+      border: 1px solid var(--border); border-radius: 5px; padding: 0 11px; min-height: 40px;
+      background: var(--white); min-width: 0; width: 100%; font-size: .88rem;
+    }
+    select { padding-right: 28px; max-width: 100%; text-overflow: ellipsis; }
+    .count-field { width: 90px; flex: 0 0 90px; }
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .unit { display: flex; border: 1px solid var(--border); border-radius: 5px; background: var(--white); overflow: hidden; height: 40px; }
+    .unit input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .unit label { color: var(--muted); padding: 0 12px; display: flex; align-items: center; cursor: pointer; font-size: .84rem; white-space: nowrap; }
+    .unit input:checked + label { background: var(--ink); color: var(--white); }
+    .unit input:focus-visible + label { outline: 2px solid #858883; outline-offset: -3px; }
+    .start { border: 1px solid var(--ink); border-radius: 5px; height: 40px; padding: 0 21px; background: var(--ink); color: white; font-size: .86rem; font-weight: 600; white-space: nowrap; }
+    .start:hover { background: #3f413d; }
+    .start:disabled { opacity: .35; cursor: not-allowed; }
+    .setting-note { flex: 1 0 100%; min-height: 1.2em; color: var(--muted); font-size: .78rem; margin: 0; line-height: 1.6; }
+    .setting-note.error { color: #a02d2d; }
+    .game { padding-top: 24px; }
+    .game-head { display: flex; align-items: end; flex-wrap: wrap; justify-content: space-between; column-gap: 24px; row-gap: 12px; margin-bottom: 16px; }
+    .deck-info { font-size: .95rem; font-weight: 600; margin: 0; font-variant-numeric: tabular-nums; }
+    .stats { display: flex; gap: 28px; margin: 0; }
+    .stats div { min-width: 58px; }
+    .stats dt { color: var(--muted); font-size: .72rem; margin: 0 0 3px; }
+    .stats dd { margin: 0; font-size: 1.16rem; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.1; }
+    .stats .total { color: var(--muted); font-size: .8rem; font-weight: 400; }
+    .board {
+      display: grid; grid-template-columns: repeat(var(--columns, 6), minmax(0, 1fr));
+      gap: 8px; align-content: start; width: 100%; max-width: calc(var(--columns, 6) * 150px + (var(--columns, 6) - 1) * 8px);
+    }
+    .card {
+      border: 1px solid #d2d5ce; background: var(--back); border-radius: 5px;
+      min-width: 0; aspect-ratio: 1.5; min-height: 48px; display: grid; place-items: center;
+      padding: 2px; text-align: center; touch-action: manipulation;
+      transition: background-color 100ms, border-color 100ms;
+    }
+    .card:not([aria-disabled="true"]):hover { background: #d9dcd4; border-color: #babfb5; }
+    .card[data-state="open"] { background: var(--white); border-color: var(--ink); }
+    .card[data-state="matched"] { background: transparent; border-color: var(--border); color: #71746c; cursor: default; }
+    .card[data-state="open"], .card[data-state="matched"] {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: clamp(.76rem, 2.7vw, 1.1rem); letter-spacing: -.045em; font-weight: 550;
+    }
+    .board[data-busy="true"] .card { cursor: default; }
+    .completion { margin-top: 20px; padding: 17px 0 0; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .completion[hidden] { display: none; }
+    .completion strong { font-size: 1.05rem; }
+    .completion span { color: var(--muted); font-size: .88rem; }
+    .completion button { border: 1px solid var(--border); border-radius: 5px; background: var(--white); padding: 8px 15px; font-size: .84rem; margin-left: auto; }
+    .completion button:hover { border-color: var(--ink); }
+    footer { border-top: 1px solid var(--border); margin-top: 36px; padding-top: 16px; font-size: .81rem; color: var(--muted); line-height: 1.8; }
+    footer summary { cursor: pointer; width: max-content; }
+    footer p { max-width: 75ch; margin: 10px 0; }
+    footer a { color: var(--ink); text-underline-offset: 3px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (max-width: 640px) {
+      main { padding: 26px 16px 30px; }
+      header { margin-bottom: 22px; }
+      .settings { gap: 10px; }
+      .preset-field { flex-basis: 100%; }
+      .count-field { width: 72px; flex-basis: 72px; }
+      .start { padding: 0 12px; flex: 1 0 auto; }
+      .unit label { padding: 0 9px; font-size: .79rem; }
+      .game { padding-top: 20px; }
+      .stats { gap: 18px; }
+      .stats div { min-width: 46px; }
+      .stats dd { font-size: 1.05rem; }
+      .game-head { margin-bottom: 12px; }
+      .board { gap: 6px; }
+      .card[data-state="open"], .card[data-state="matched"] { font-size: clamp(.75rem, 3vw, 1rem); }
+    }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>エビングハウス神経衰弱</h1>
+      <p>2,299種類の音節から、同じ綴りを2枚ずつ見つける。</p>
+    </header>
+    <form class="settings" id="settings">
+      <div class="field preset-field">
+        <label for="preset">プリセット</label>
+        <select id="preset">
+          <optgroup label="一般">
+            <option value="easy" data-count="12" data-unit="cards">12枚</option>
+            <option value="short" data-count="20" data-unit="cards">20枚</option>
+            <option value="medium" data-count="32" data-unit="cards">32枚</option>
+            <option value="standard" data-count="52" data-unit="cards">52枚（トランプ1組相当）</option>
+          </optgroup>
+          <optgroup label="忘却曲線の実験 — 第VII章">
+            <option value="forget-13" data-count="13" data-unit="pairs" selected>13音節 × 1系列</option>
+            <option value="forget-78" data-count="78" data-unit="cards">13音節 × 6系列 = 78</option>
+            <option value="forget-104" data-count="104" data-unit="cards">13音節 × 8系列 = 104</option>
+          </optgroup>
+          <optgroup label="系列長・学習量の実験 — 第V〜VII章">
+            <option value="length-7" data-count="7" data-unit="pairs">7音節（通常1回で再生できた長さ）</option>
+            <option value="length-10" data-count="10" data-unit="cards">10音節 × 1系列</option>
+            <option value="length-12" data-count="12" data-unit="cards">12音節 × 1系列</option>
+            <option value="length-16" data-count="16" data-unit="cards">16音節 × 1系列</option>
+            <option value="length-19" data-count="19" data-unit="pairs">19音節 × 1系列</option>
+            <option value="length-24" data-count="24" data-unit="cards">24音節 × 1系列</option>
+            <option value="length-36" data-count="36" data-unit="cards">36音節 × 1系列</option>
+            <option value="total-72a" data-count="72" data-unit="cards">24音節 × 3系列 = 72</option>
+            <option value="total-72b" data-count="72" data-unit="cards">36音節 × 2系列 = 72</option>
+            <option value="total-76" data-count="76" data-unit="cards">19音節 × 4系列 = 76</option>
+            <option value="total-96" data-count="96" data-unit="cards">16音節 × 6系列 = 96</option>
+            <option value="total-108" data-count="108" data-unit="cards">12音節 × 9系列 = 108</option>
+            <option value="total-150" data-count="150" data-unit="cards">10音節 × 15系列 = 150</option>
+          </optgroup>
+          <optgroup label="全音節・自由設定">
+            <option value="all" data-count="2299" data-unit="pairs">全2,299音節（4,598枚）</option>
+            <option value="custom">自由設定</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field count-field">
+        <label for="count">数</label>
+        <input id="count" type="number" min="1" max="2299" step="1" value="13" required inputmode="numeric" aria-describedby="setting-note">
+      </div>
+      <fieldset class="field">
+        <legend class="legend">数え方</legend>
+        <div class="unit">
+          <input type="radio" id="unit-cards" name="unit" value="cards"><label for="unit-cards">枚数</label>
+          <input type="radio" id="unit-pairs" name="unit" value="pairs" checked><label for="unit-pairs">ペア数</label>
+        </div>
+      </fieldset>
+      <button class="start" id="start" type="submit">新しいゲーム</button>
+      <p id="setting-note" class="setting-note" aria-live="polite">13ペア・26枚</p>
+    </form>
+    <section class="game" aria-label="神経衰弱">
+      <div class="game-head">
+        <p class="deck-info" id="deck-info">26枚 / 13ペア</p>
+        <dl class="stats" aria-label="プレイ状況">
+          <div><dt>獲得ペア</dt><dd><span id="matches">0</span><span class="total" id="match-total"> / 13</span></dd></div>
+          <div><dt>試行回数</dt><dd id="turns">0</dd></div>
+          <div><dt>経過時間</dt><dd id="elapsed">00:00</dd></div>
+        </dl>
+      </div>
+      <div class="board" id="board" aria-label="カードの盤面"></div>
+      <p class="sr-only" role="status" id="status"></p>
+      <div class="completion" id="completion" hidden>
+        <strong>クリア</strong>
+        <span id="result"></span>
+        <button type="button" id="replay">もう一度</button>
+      </div>
+    </section>
+    <footer>
+      <details>
+        <summary>音節と枚数の由来</summary>
+        <p>ヘルマン・エビングハウス『記憶について』（1885年）第III章第11節の脚注に記された19種の頭子音・11種の母音と二重母音・11種の末尾子音を組み合わせ、2,299音節を再構成した。原物の転写ではなく、実在語に該当する組合せも含む。z は有声の s、ž はフランス語の j を表す便宜的な表記。</p>
+        <p>忘却曲線の実験は13音節を8系列（一部6系列）ずつ使用した。プリセットの数を「枚数」にするとカードの総数、「ペア数」にすると音節の種類数となり、カードはその2倍になる。このゲームは原実験に着想を得たものであり、忘却曲線の節約率を測る実験そのものではない。</p>
+        <p>原著（1913年英訳）：<a href="https://psychclassics.yorku.ca/Ebbinghaus/memory3.htm" target="_blank" rel="noopener">第III章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory5.htm" target="_blank" rel="noopener">第V章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory6.htm" target="_blank" rel="noopener">第VI章</a> · <a href="https://psychclassics.yorku.ca/Ebbinghaus/memory7.htm" target="_blank" rel="noopener">第VII章</a></p>
+      </details>
+    </footer>
+    <noscript>このゲームにはJavaScriptが必要です。</noscript>
+  </main>
+  <script>
+    "use strict";
+    const onsets = "b d f g h j k l m n p r s t w ch sch z ž".split(" ");
+    const vowels = "a e i o u ä ö ü au ei eu".split(" ");
+    const codas = "f k l m n p r s t ch sch".split(" ");
+    const syllables = onsets.flatMap(c => vowels.flatMap(v => codas.map(f => c + v + f)));
+    const MAX_PAIRS = syllables.length;
+    const MISMATCH_MS = 750;
+
+    // Fisher–Yates shuffle; sample unique syllables, then duplicate and shuffle.
+    function shuffle(items, random = Math.random) {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      return items;
+    }
+    function makeDeck(pairs, random = Math.random) {
+      if (!Number.isInteger(pairs) || pairs < 1 || pairs > MAX_PAIRS) throw new RangeError("Invalid pair count");
+      const sample = shuffle([...syllables], random).slice(0, pairs);
+      return shuffle([...sample, ...sample], random);
+    }
+    function parseCount(value, unit) {
+      if (value.trim() === "") return null;
+      const n = Number(value);
+      if (!Number.isInteger(n)) return null;
+      const pairs = unit === "cards" ? n / 2 : n;
+      return Number.isInteger(pairs) && pairs >= 1 && pairs <= MAX_PAIRS ? pairs : null;
+    }
+
+    const $ = id => document.getElementById(id);
+    const form = $("settings"), preset = $("preset"), count = $("count");
+    const cardsUnit = $("unit-cards"), pairsUnit = $("unit-pairs");
+    const start = $("start"), board = $("board"), note = $("setting-note");
+    const matchesEl = $("matches"), totalEl = $("match-total"), turnsEl = $("turns"), elapsedEl = $("elapsed");
+    const completion = $("completion"), status = $("status");
+    let game = null, mismatchTimer = null, clockTimer = null;
+
+    function unit() { return cardsUnit.checked ? "cards" : "pairs"; }
+    function syncSettings() {
+      count.min = unit() === "cards" ? 2 : 1;
+      count.max = unit() === "cards" ? MAX_PAIRS * 2 : MAX_PAIRS;
+      count.step = unit() === "cards" ? 2 : 1;
+      const pairs = parseCount(count.value, unit());
+      const valid = pairs !== null;
+      start.disabled = !valid;
+      count.setAttribute("aria-invalid", String(!valid));
+      note.classList.toggle("error", !valid);
+      if (!valid) {
+        note.textContent = unit() === "cards" ? "2〜4,598の偶数を指定してください。" : "1〜2,299の整数を指定してください。";
+      } else {
+        note.textContent = pairs.toLocaleString("ja-JP") + "ペア・" + (pairs * 2).toLocaleString("ja-JP") + "枚" +
+          (pairs >= 150 ? "（大きな盤面になります）" : "");
+      }
+      return pairs;
+    }
+    preset.addEventListener("change", () => {
+      const option = preset.selectedOptions[0];
+      if (option.dataset.count) {
+        count.value = option.dataset.count;
+        cardsUnit.checked = option.dataset.unit === "cards";
+        pairsUnit.checked = !cardsUnit.checked;
+      } else {
+        count.focus();
+        count.select();
+      }
+      syncSettings();
+    });
+    count.addEventListener("input", () => { preset.value = "custom"; syncSettings(); });
+    cardsUnit.addEventListener("change", syncSettings);
+    pairsUnit.addEventListener("change", syncSettings);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const pairs = syncSettings();
+      if (pairs !== null) newGame(pairs);
+    });
+
+    function timeText(ms) {
+      const sec = Math.floor(ms / 1000);
+      return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+    }
+    function updateClock() {
+      if (!game || game.started === null) return;
+      elapsedEl.textContent = timeText((game.ended ?? performance.now()) - game.started);
+    }
+    function stopTimers() {
+      clearInterval(clockTimer);
+      clearTimeout(mismatchTimer);
+      clockTimer = null;
+      mismatchTimer = null;
+    }
+    function updateColumns() {
+      if (!game) return;
+      const gap = matchMedia("(max-width: 640px)").matches ? 6 : 8;
+      const minWidth = matchMedia("(max-width: 640px)").matches ? 70 : 96;
+      const available = Math.max(1, Math.floor((board.parentElement.clientWidth + gap) / (minWidth + gap)));
+      const ideal = Math.max(2, Math.ceil(Math.sqrt(game.deck.length * 1.4)));
+      game.columns = Math.max(1, Math.min(available, ideal));
+      board.style.setProperty("--columns", game.columns);
+    }
+    function newGame(pairs, focusBoard = false) {
+      stopTimers();
+      game = {
+        deck: makeDeck(pairs), pairs, open: [], matched: new Set(), found: 0, turns: 0,
+        started: null, ended: null, busy: false, cards: [], columns: 1
+      };
+      completion.hidden = true;
+      matchesEl.textContent = "0";
+      totalEl.textContent = " / " + pairs.toLocaleString("ja-JP");
+      turnsEl.textContent = "0";
+      elapsedEl.textContent = "00:00";
+      $("deck-info").textContent = (pairs * 2).toLocaleString("ja-JP") + "枚 / " + pairs.toLocaleString("ja-JP") + "ペア";
+      board.dataset.busy = "false";
+      const fragment = document.createDocumentFragment();
+      game.deck.forEach((_, i) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "card";
+        card.dataset.index = String(i);
+        card.dataset.state = "closed";
+        card.setAttribute("aria-label", "カード " + (i + 1) + "、裏向き");
+        fragment.append(card);
+        game.cards.push(card);
+      });
+      board.replaceChildren(fragment);
+      updateColumns();
+      if (focusBoard) game.cards[0].focus();
+      status.textContent = "新しいゲーム、" + pairs + "ペア。";
+    }
+    function renderCard(i, state) {
+      const card = game.cards[i];
+      card.dataset.state = state;
+      card.textContent = state === "closed" ? "" : game.deck[i];
+      card.setAttribute("aria-label", "カード " + (i + 1) + "、" +
+        (state === "closed" ? "裏向き" : game.deck[i] + (state === "matched" ? "、獲得済み" : "")));
+      if (state === "matched" || state === "open") card.setAttribute("aria-disabled", "true");
+      else card.removeAttribute("aria-disabled");
+    }
+    function reveal(index) {
+      if (!game || game.busy || game.ended !== null || game.matched.has(index) || game.open.includes(index)) return;
+      if (game.started === null) {
+        game.started = performance.now();
+        clockTimer = setInterval(updateClock, 250);
+      }
+      game.open.push(index);
+      renderCard(index, "open");
+      if (game.open.length === 1) {
+        status.textContent = "1枚目、" + game.deck[index];
+        return;
+      }
+      game.turns++;
+      turnsEl.textContent = game.turns.toLocaleString("ja-JP");
+      const [a, b] = game.open;
+      if (game.deck[a] === game.deck[b]) {
+        game.matched.add(a);
+        game.matched.add(b);
+        game.open = [];
+        game.found++;
+        renderCard(a, "matched");
+        renderCard(b, "matched");
+        matchesEl.textContent = game.found.toLocaleString("ja-JP");
+        status.textContent = "一致、" + game.deck[a] + "。残り" + (game.pairs - game.found) + "ペア。";
+        if (game.found === game.pairs) finish();
+      } else {
+        game.busy = true;
+        board.dataset.busy = "true";
+        status.textContent = "不一致、" + game.deck[a] + "、" + game.deck[b] + "。";
+        const current = game;
+        mismatchTimer = setTimeout(() => {
+          if (game !== current) return;
+          renderCard(a, "closed");
+          renderCard(b, "closed");
+          game.open = [];
+          game.busy = false;
+          board.dataset.busy = "false";
+          mismatchTimer = null;
+        }, MISMATCH_MS);
+      }
+    }
+    function finish() {
+      game.ended = performance.now();
+      stopTimers();
+      updateClock();
+      $("result").textContent = game.turns.toLocaleString("ja-JP") + "回の試行・" + timeText(game.ended - game.started);
+      completion.hidden = false;
+      status.textContent = "クリア。 " + $("result").textContent;
+    }
+    board.addEventListener("click", event => {
+      const card = event.target.closest(".card");
+      if (card && board.contains(card)) reveal(Number(card.dataset.index));
+    });
+    board.addEventListener("keydown", event => {
+      const card = event.target.closest(".card");
+      if (!card || !game) return;
+      const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -game.columns, ArrowDown: game.columns };
+      const delta = offsets[event.key];
+      if (delta === undefined) return;
+      event.preventDefault();
+      const next = Math.max(0, Math.min(game.deck.length - 1, Number(card.dataset.index) + delta));
+      game.cards[next].focus();
+    });
+    $("replay").addEventListener("click", () => newGame(game.pairs, true));
+    if ("ResizeObserver" in window) new ResizeObserver(updateColumns).observe(board.parentElement);
+    else window.addEventListener("resize", updateColumns);
+    const initialPairs = syncSettings();
+    newGame(initialPairs ?? 13);
+  </script>
+</body>
+</html>
